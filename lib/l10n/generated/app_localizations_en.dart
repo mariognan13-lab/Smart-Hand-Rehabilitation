@@ -188,11 +188,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gripHint => 'Grip sensor reading, 0–1023';
 
   @override
-  String get handNoSignal => 'Hand model. No signal.';
+  String get handNoSignal => 'Left hand model. No signal.';
 
   @override
   String get handLiveHint =>
-      'Hand pose driven by live glove readings. Use the bars to inspect a finger.';
+      'Left hand pose driven by live glove readings. Use the bars to inspect a finger.';
 
   @override
   String handInspected(String finger) {
@@ -438,7 +438,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadPatientHistory => 'Load recordings';
 
   @override
-  String get exportFile => 'Export file';
+  String get exportFile => 'Export CSV';
 
   @override
   String get exportingPatientReadings => 'Exporting…';
@@ -779,4 +779,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get commandRejected =>
       'The glove could not complete the command. Check its status and try again.';
+
+  @override
+  String get mailAddress => 'Mail address';
+
+  @override
+  String get mailAddressHint => 'Patient or doctor email for the CSV report.';
+
+  @override
+  String get patientInvalidMail => 'Enter a valid email address.';
+
+  @override
+  String get patientBeforeConnectionHint =>
+      'Enter the patient details, care contacts and report email before connecting the glove.';
+
+  @override
+  String get continueToGlove => 'Continue to glove';
+
+  @override
+  String get editPatientDetails => 'Edit patient details';
+
+  @override
+  String get sendToMail => 'Send to mail';
+
+  @override
+  String get sendingMail => 'Sending mail…';
+
+  @override
+  String patientMailSent(String mailAddress) {
+    return 'CSV report sent to $mailAddress.';
+  }
+
+  @override
+  String get patientMailNotConfigured =>
+      'Email delivery is not configured. Ask the administrator to set up the mail server.';
+
+  @override
+  String get patientMailMissingAddress =>
+      'Add a mail address in patient intake before sending the report.';
+
+  @override
+  String get patientMailFailed =>
+      'Couldn’t send the report. Check the connection and try again.';
+
+  @override
+  String get leftHand => 'Left hand';
 }

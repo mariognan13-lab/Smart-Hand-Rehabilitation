@@ -33,7 +33,7 @@ final canvas = find.byKey(const ValueKey('hand-canvas'));
 
 Future<void> showHand(WidgetTester tester, Widget widget) async {
   await tester.pumpWidget(widget);
-  await tester.runAsync(() => rootBundle.load('assets/hand/right.glb'));
+  await tester.runAsync(AnimatedHand.preload);
   await tester.pumpAndSettle();
 }
 
@@ -79,13 +79,23 @@ void main() {
     testWidgets(
       'each sensor curls its own digit in ${light ? 'light' : 'dark'} mode',
       (tester) async {
-        const tips = [
-          Rect.fromLTRB(36, 155, 61, 181),
-          Rect.fromLTRB(103, 34, 132, 57),
-          Rect.fromLTRB(142, 20, 170, 45),
-          Rect.fromLTRB(185, 40, 211, 63),
-          Rect.fromLTRB(207, 85, 237, 110),
-        ];
+        final tips =
+            [
+                  Rect.fromLTRB(36, 155, 61, 181),
+                  Rect.fromLTRB(103, 34, 132, 57),
+                  Rect.fromLTRB(142, 20, 170, 45),
+                  Rect.fromLTRB(185, 40, 211, 63),
+                  Rect.fromLTRB(207, 85, 237, 110),
+                ]
+                .map(
+                  (area) => Rect.fromLTRB(
+                    270 - area.right,
+                    area.top,
+                    270 - area.left,
+                    area.bottom,
+                  ),
+                )
+                .toList();
         await showHand(tester, fixture('0,0,0,0,0,600', light: light));
         final open = await frame(tester);
         for (var bent = 0; bent < tips.length; bent++) {
@@ -141,7 +151,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final settled = await frame(tester);
-    const thumbArea = Rect.fromLTWH(10, 145, 75, 107);
+    const thumbArea = Rect.fromLTWH(185, 145, 75, 107);
     expect(region(settled, thumbArea), isNot(equals(region(open, thumbArea))));
     expect(region(moving, thumbArea), equals(region(settled, thumbArea)));
   });
@@ -157,7 +167,7 @@ void main() {
     final front = await frame(tester);
     expect(region(front, const Rect.fromLTWH(0, 0, 20, 150)), everyElement(0));
     expect(find.byType(IconButton), findsNothing);
-    await tester.tapAt(tester.getTopLeft(canvas) + const Offset(113, 73));
+    await tester.tapAt(tester.getTopLeft(canvas) + const Offset(157, 73));
     expect(selections, [1]);
 
     await tester.dragFrom(tester.getCenter(canvas), const Offset(65, 0));

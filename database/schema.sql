@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS patient_profiles (
   area VARCHAR(120) NOT NULL,
   city VARCHAR(120) NOT NULL,
   state VARCHAR(120) NOT NULL,
+  mail_address VARCHAR(254) NULL,
   family_member_name VARCHAR(120) NULL,
   family_member_phone VARCHAR(32) NULL,
   physiotherapist_name VARCHAR(120) NULL,

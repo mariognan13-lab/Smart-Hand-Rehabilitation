@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import express from 'express';
-import { parseProfile, readProfile, saveProfile } from './patient_profile.js';
+import { isMailAddressValid, parseProfile, readProfile, saveProfile } from './patient_profile.js';
 import { recordingExporter, recordingReadingPages } from './recording_export.js';
 
 class RequestError extends Error {
@@ -294,6 +294,7 @@ async function reanalyze(pool, patientId, recordingId) {
 
 export function createApp(pool, {
   port, webDirectory, devOrigin, exportDirectory, tailnetOrigin = '', tailnetOperators = '',
+  sendReport = null,
 } = {}) {
   const operators = new Set(tailnetOperators
     .split(',')
@@ -384,6 +385,25 @@ export function createApp(pool, {
     res.attachment('patient-' + patientId + '-hand-readings.csv');
     res.set('Content-Type', 'text/csv; charset=utf-8');
     await pipeline(Readable.from(patientCsv(pool, patientId, recordings)), res);
+  });
+  app.post('/api/patient-mail', async (req, res) => {
+    const patientId = patientIdFrom(req.body);
+    if (!sendReport) throw new RequestError(503, 'mail_not_configured');
+    const profile = await readProfile(pool, patientId);
+    if (!isMailAddressValid(profile?.mailAddress)) {
+      throw new RequestError(422, 'mail_address_missing');
+    }
+    const recordings = (await patientHistory(pool, patientId)).reverse();
+    if (recordings.length === 0) throw new RequestError(404, 'no_patient_readings');
+    const contents = Readable.from(patientCsv(pool, patientId, recordings));
+    try {
+      await sendReport({ patientId, mailAddress: profile.mailAddress, contents });
+    } catch {
+      throw new RequestError(502, 'mail_delivery_failed');
+    } finally {
+      contents.destroy();
+    }
+    res.json({ mailAddress: profile.mailAddress });
   });
   app.post('/api/recordings/:recordingId/analysis', async (req, res) => {
     res.json(await reanalyze(pool, patientIdFrom(req.body), recordingIdFrom(req.params)));

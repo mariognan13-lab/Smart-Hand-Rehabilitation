@@ -16,6 +16,7 @@ import 'package:smart_glove_app/screens/session_screen.dart';
 import 'package:smart_glove_app/screens/settings_screen.dart';
 import 'package:smart_glove_app/screens/splash_screen.dart';
 import 'package:smart_glove_app/widgets/haptic_control_panel.dart';
+import 'package:smart_glove_app/widgets/animated_hand.dart';
 import 'package:smart_glove_app/theme/app_theme.dart';
 import 'package:smart_glove_app/main.dart';
 
@@ -117,6 +118,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Live trends'), findsOneWidget);
     expect(find.text('Sessions'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Today'));
+    await tester.pumpAndSettle();
+    final disconnect = find.byKey(const ValueKey('dashboard-disconnect-glove'));
+    expect(disconnect, findsOneWidget);
+    expect(tester.getTopLeft(disconnect).dy, greaterThanOrEqualTo(0));
+    expect(
+      tester.getBottomRight(disconnect).dy,
+      lessThanOrEqualTo(
+        tester.view.physicalSize.height / tester.view.devicePixelRatio,
+      ),
+    );
+    await tester.runAsync(() => tester.tap(disconnect));
+    await tester.pumpAndSettle();
+    expect(provider.isConnected, isFalse);
+    expect(link.closed, isTrue);
+    expect(find.byType(ConnectionScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets(
@@ -167,7 +184,7 @@ void main() {
       await tester.runAsync(() => provider.connectToDevice(device));
       receive('0,0,0,0,0,600\n');
       await tester.pumpWidget(app(const LiveHandScreen()));
-      await tester.runAsync(() => rootBundle.load('assets/hand/right.glb'));
+      await tester.runAsync(AnimatedHand.preload);
       await tester.pumpAndSettle();
       final canvas = find.byKey(const ValueKey('hand-canvas'));
       expect(canvas, findsOneWidget);

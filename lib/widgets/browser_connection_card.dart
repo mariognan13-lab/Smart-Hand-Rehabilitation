@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_strings.dart';
 import '../providers/glove_data_provider.dart';
 import '../services/browser_glove.dart';
+import '../screens/patient_assignment_screen.dart';
 import 'animated_hand.dart';
 import 'app_components.dart';
 
@@ -15,8 +16,9 @@ class BrowserConnectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (connecting, error) = context.select(
-      (GloveDataProvider p) => (p.isConnecting, p.connectionError),
+    final (connecting, error, patient) = context.select(
+      (GloveDataProvider p) =>
+          (p.isConnecting, p.connectionError, p.preparedPatient),
     );
     final strings = context.strings;
     final theme = Theme.of(context);
@@ -38,6 +40,13 @@ class BrowserConnectionCard extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: connecting
                 ? null
+                : patient == null
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const PatientAssignmentScreen(beforeConnection: true),
+                    ),
+                  )
                 : () => context.read<GloveDataProvider>().connectToDevice(
                     BtcDevice(
                       address: 'web-serial',
@@ -51,9 +60,32 @@ class BrowserConnectionCard extends StatelessWidget {
                   )
                 : const Icon(Icons.bluetooth_rounded),
             label: Text(
-              connecting ? strings.webConnecting : strings.webSelectGlove,
+              connecting
+                  ? strings.webConnecting
+                  : patient == null
+                  ? strings.assignPatient
+                  : strings.webSelectGlove,
             ),
           ),
+          if (patient != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              '${patient.name} · ${patient.mailAddress}',
+              style: theme.textTheme.bodySmall,
+            ),
+            TextButton(
+              onPressed: connecting
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PatientAssignmentScreen(
+                          beforeConnection: true,
+                        ),
+                      ),
+                    ),
+              child: Text(strings.editPatientDetails),
+            ),
+          ],
         ],
         if (error != null) ...[
           const SizedBox(height: 12),

@@ -13,14 +13,14 @@ class _HandScene {
     for (final vertex in mesh.vertices) _skin(vertex),
   ];
   late final List<_MeshFace> faces = [
-    // Aligning the glTF model to screen coordinates reverses its winding.
+    // The left-hand reflection restores the source mesh's winding.
     for (final face in mesh.faces)
       if (_side(
             vertices[face.a].point,
             vertices[face.b].point,
             vertices[face.c].point,
-          ) <
-          -0.001)
+          ) >
+          0.001)
         face,
   ]..sort((a, b) => _depth(a).compareTo(_depth(b)));
 
@@ -132,7 +132,8 @@ class _HandCamera {
   final Offset _center;
   final double _scale;
 
-  // Fixed view from the back of the right hand, with a slight studio tilt.
+  // Reflect the entire posed model into a left hand, including normals and
+  // hit targets. Sensor order stays thumb, index, middle, ring and pinky.
   static _Point3 view(_Point3 point) {
     const yawSin = -0.12;
     const yawCos = 0.99277;
@@ -141,7 +142,7 @@ class _HandCamera {
     final x = point.x * yawCos + point.z * yawSin;
     final z = point.z * yawCos - point.x * yawSin;
     return _Point3(
-      x,
+      -x,
       point.y * pitchCos - z * pitchSin,
       point.y * pitchSin + z * pitchCos,
     );
@@ -209,6 +210,7 @@ class _HandPainter extends CustomPainter {
     ];
     final points = <Offset>[];
     final inks = <Color>[];
+    final coordinates = <Offset>[];
     for (final face in scene.faces) {
       points.addAll([
         scene.vertices[face.a].point,
@@ -216,11 +218,46 @@ class _HandPainter extends CustomPainter {
         scene.vertices[face.c].point,
       ]);
       inks.addAll([palette[face.a], palette[face.b], palette[face.c]]);
+      coordinates.addAll([
+        scene.mesh.vertices[face.a].texture,
+        scene.mesh.vertices[face.b].texture,
+        scene.mesh.vertices[face.c].texture,
+      ]);
     }
     canvas.drawVertices(
-      ui.Vertices(ui.VertexMode.triangles, points, colors: inks),
+      ui.Vertices(
+        ui.VertexMode.triangles,
+        points,
+        colors: inks,
+        textureCoordinates: coordinates,
+      ),
       BlendMode.modulate,
-      Paint()..color = Colors.white,
+      Paint()
+        ..isAntiAlias = true
+        ..filterQuality = FilterQuality.medium
+        ..shader = ui.ImageShader(
+          scene.mesh.texture,
+          TileMode.clamp,
+          TileMode.clamp,
+          Float64List.fromList([
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+          ]),
+        ),
     );
 
     if (selectedFinger case final finger?) {
@@ -233,19 +270,18 @@ class _HandPainter extends CustomPainter {
 
   Color _shade(_Point3 normal, _MeshVertex vertex) {
     final light = normal.dot(_light).clamp(0.0, 1.0);
-    final skin = Color.lerp(
-      const Color(0xFF975E4D),
-      const Color(0xFFF3C4A6),
-      0.18 + light * 0.82,
+    // Warm fill and a broad key light preserve skin detail in the shadows.
+    final material = Color.lerp(
+      const Color(0xFF9C8980),
+      const Color(0xFFFFFBF7),
+      0.24 + light * 0.76,
     )!;
-    final nail = Color.lerp(
-      const Color(0xFFB98578),
-      const Color(0xFFFBE0D4),
-      0.26 + light * 0.74,
-    )!;
-    final material = Color.lerp(skin, nail, vertex.nail * 0.94)!;
     final sheen = math.pow(normal.dot(_halfway).clamp(0.0, 1.0), 19);
-    final lit = Color.lerp(material, const Color(0xFFFFE7D5), 0.15 * sheen)!;
+    final lit = Color.lerp(
+      material,
+      Colors.white,
+      (0.10 + vertex.nail * 0.12) * sheen,
+    )!;
     final base = hasSignal
         ? lit
         : Color.lerp(lit, const Color(0xFFBDA998), 0.20)!;

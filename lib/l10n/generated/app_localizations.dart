@@ -446,13 +446,13 @@ abstract class AppLocalizations {
   /// No description provided for @handNoSignal.
   ///
   /// In en, this message translates to:
-  /// **'Hand model. No signal.'**
+  /// **'Left hand model. No signal.'**
   String get handNoSignal;
 
   /// No description provided for @handLiveHint.
   ///
   /// In en, this message translates to:
-  /// **'Hand pose driven by live glove readings. Use the bars to inspect a finger.'**
+  /// **'Left hand pose driven by live glove readings. Use the bars to inspect a finger.'**
   String get handLiveHint;
 
   /// {finger} selected for inspection. Live finger movement.
@@ -896,7 +896,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportFile.
   ///
   /// In en, this message translates to:
-  /// **'Export file'**
+  /// **'Export CSV'**
   String get exportFile;
 
   /// No description provided for @exportingPatientReadings.
@@ -1486,6 +1486,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The glove could not complete the command. Check its status and try again.'**
   String get commandRejected;
+
+  /// No description provided for @mailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail address'**
+  String get mailAddress;
+
+  /// No description provided for @mailAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient or doctor email for the CSV report.'**
+  String get mailAddressHint;
+
+  /// No description provided for @patientInvalidMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get patientInvalidMail;
+
+  /// No description provided for @patientBeforeConnectionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the patient details, care contacts and report email before connecting the glove.'**
+  String get patientBeforeConnectionHint;
+
+  /// No description provided for @continueToGlove.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to glove'**
+  String get continueToGlove;
+
+  /// No description provided for @editPatientDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit patient details'**
+  String get editPatientDetails;
+
+  /// No description provided for @sendToMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to mail'**
+  String get sendToMail;
+
+  /// No description provided for @sendingMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending mail…'**
+  String get sendingMail;
+
+  /// No description provided for @patientMailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'CSV report sent to {mailAddress}.'**
+  String patientMailSent(String mailAddress);
+
+  /// No description provided for @patientMailNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Email delivery is not configured. Ask the administrator to set up the mail server.'**
+  String get patientMailNotConfigured;
+
+  /// No description provided for @patientMailMissingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a mail address in patient intake before sending the report.'**
+  String get patientMailMissingAddress;
+
+  /// No description provided for @patientMailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t send the report. Check the connection and try again.'**
+  String get patientMailFailed;
+
+  /// No description provided for @leftHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Left hand'**
+  String get leftHand;
 }
 
 class _AppLocalizationsDelegate

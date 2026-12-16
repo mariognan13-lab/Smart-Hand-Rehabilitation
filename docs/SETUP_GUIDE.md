@@ -163,7 +163,7 @@ Open **Smart Glove App** and grant Bluetooth or Nearby devices permission. Selec
 
 ### Desktop browser
 
-Open **Today** or the connection section in **Settings**. Click **Choose a glove**, select the paired module in Chrome or Edge’s serial picker, and click **Connect**. Repeat **Choose a glove** to reconnect after a dropped link.
+Open **Today** or the connection section in **Settings**. Select **Patient intake**, enter the details and a report mail address, and select **Continue to glove**. Then click **Choose a glove**, select the paired module in Chrome or Edge’s serial picker, and click **Connect**. The separate click opens the browser picker with the required user gesture. You can edit the patient details before choosing a glove.
 
 #### No compatible devices found on Windows
 
@@ -175,8 +175,8 @@ Open **Today** or the connection section in **Settings**. Click **Choose a glove
 
 This workflow applies to the web app and [Android builds with patient recording enabled](#enable-patient-recording-on-android).
 
-1. After connecting, enter the patient ID, full name, phone number, area, city and state. Add the helping family member’s name and phone, the physiotherapist’s name and phone, and the name of the previous supervising doctor when available. An ID can use 1–64 ASCII letters, digits, periods, underscores and hyphens. Changing the ID clears the details on the form. Use the exact ID and capitalization on repeat visits. Select **Load saved details** to review or update that patient’s profile.
-2. Select **Save and start recording**. The database saves the profile in `patient_profiles` and opens the recording in the same transaction. Complete first-use calibration to include movement averages in reanalysis. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
+1. Before connecting, enter the patient ID, full name, phone number, mail address, area, city and state. The mail address can belong to the patient or doctor and receives reports when **Send to mail** is selected. Add the helping family member’s name and phone, the physiotherapist’s name and phone, and the name of the previous supervising doctor when available. An ID can use 1–64 ASCII letters, digits, periods, underscores and hyphens. Changing the ID clears the details on the form. Use the exact ID and capitalization on repeat visits. Select **Load saved details** to review or update that patient’s profile. Older profiles require a mail address to continue.
+2. Select **Continue to glove** and connect. The database saves the profile in `patient_profiles` and opens the recording in the same transaction. If saving fails, the intake screen keeps the entered details for correction or retry. Complete first-use calibration to include movement averages in reanalysis. [First-use calibration](CALIBRATION_GUIDE.md#first-use)
 3. Use **Disconnect Glove** in Settings to finish. Capture also stops when the app detects link loss. Keep the app open while it saves buffered readings and closes the visit. To change patients, reconnect and complete intake for the next ID. [What happens if the app closes unexpectedly](DATA_FLOW.md#patient-capture-and-reanalysis)
 
 For older firmware, the conditions for **Use legacy firmware** are in the [protocol guide](PROTOCOL.md#timing-limitations-and-legacy-use).
@@ -189,7 +189,13 @@ The **Session** tab can time an exercise within a patient recording. Starting or
 
 ### Export a patient’s hand readings
 
-In **Patient history**, load the patient ID and select **Export file**. The app saves `patient-<patient-id>-hand-readings.csv`. It contains all readings committed for that ID when the export starts, ordered by recording and sample sequence. The browser downloads the CSV. On Android, choose where to save it.
+In **Patient history**, load the patient ID and select **Export CSV**. The app saves `patient-<patient-id>-hand-readings.csv`. It contains all readings committed for that ID when the export starts, ordered by recording and sample sequence. The browser downloads the CSV. On Android, choose where to save it.
+
+The adjacent **Send to mail** button sends the same CSV as an attachment to the mail address saved during intake. The app shows the recipient when the mail server accepts the message. It shows an error if SMTP is unavailable or the saved address is missing. Email sends only when the button is pressed.
+
+For an existing MySQL or TiDB database, apply `database/migrations/20261216_patient_mail.sql` once before starting the updated API. New databases use the updated `database/schema.sql`. The new nullable column preserves existing profiles. Enter an address during their next intake.
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` in the API environment, following `server/.env.example`. Use the SMTP provider’s credentials or an app password where required. Port 587 uses STARTTLS. Port 465 uses TLS from connection start. Restart the API after changing these settings. Credentials stay on the server. Android requires the existing API-enabled build for CSV and email reporting.
 
 The current file uses this column order. Timestamps use UTC with milliseconds. The recording end time is blank while a recording is open. The `calibrated` column is `1` for readings marked calibrated and `0` otherwise. Names and contact details stay in MySQL.
 

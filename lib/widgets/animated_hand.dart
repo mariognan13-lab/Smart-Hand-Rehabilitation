@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' as ui show VertexMode, Vertices;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +14,11 @@ part 'hand_renderer.dart';
 
 /// Shows a modeled pose driven by the five independent glove sensors.
 class AnimatedHand extends StatefulWidget {
+  /// Prewarms the shared mesh and 4K material before the first live frame.
+  static Future<void> preload() async {
+    await _HandMesh.load();
+  }
+
   const AnimatedHand({
     super.key,
     required this.data,

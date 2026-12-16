@@ -102,6 +102,7 @@ test('the database isolates patient history, recalculates results and exports on
     area: 'Test locality',
     city: 'Test city',
     state: 'Test state',
+    mailAddress: 'doctor@example.test',
     familyMemberName: 'Family fixture',
     familyMemberPhone: '09876543210',
     physiotherapistName: 'Physiotherapist fixture',

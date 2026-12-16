@@ -54,7 +54,7 @@ An unavailable initial `STATUS` leaves the live view and assigned patient captur
 
 ## Patient capture and reanalysis
 
-With patient recording enabled, each successful Bluetooth connection opens patient intake. The API saves the profile and creates the recording in one database transaction. Returning patients use the same case-sensitive ID and the saved profile revision. The provider handles firmware replies during intake and starts accepting patient readings after the transaction succeeds. A partial line that began before assignment is dropped. [Enable patient recording on Android](SETUP_GUIDE.md#enable-patient-recording-on-android)
+Patient intake collects the details and report email before the transport connects. The prepared profile stays in memory until connection. With patient recording enabled, connection then saves the profile and creates the recording in one database transaction. Returning patients use the same case-sensitive ID and the saved profile revision. A failed save reopens intake with the prepared details. The provider handles firmware replies during intake and starts accepting patient readings after the transaction succeeds. A partial line that began before assignment is dropped. [Enable patient recording on Android](SETUP_GUIDE.md#enable-patient-recording-on-android)
 
 Every upload includes the assigned patient ID and recording ID. The app uploads batches of up to 100 validated readings with consecutive sample numbers. The API checks that the recording belongs to that patient and treats an identical retry as already saved. The queue stays in memory and retries while the app is open. It holds up to 10,000 pending readings across recordings. Reaching that limit ends the current Bluetooth connection and leaves the buffered readings queued for retry.
 
@@ -64,7 +64,7 @@ MySQL and TiDB use the same schema for visits, recordings and patient relationsh
 
 | Table | What it stores |
 |---|---|
-| `patients`, `patient_profiles` | Patient ID, contact and location details, care contacts, previous doctor name and profile revision |
+| `patients`, `patient_profiles` | Patient ID, report email, contact and location details, care contacts, previous doctor name and profile revision |
 | `patient_recordings`, `recording_intakes` | Visit ownership, start and end times, next sample number and intake information used to recognize retries |
 | `glove_readings` | Capture time, five normalized finger values, filtered grip ADC and the calibration flag for each sample |
 | `exercise_sessions` | Summaries of timed exercises during the visit |

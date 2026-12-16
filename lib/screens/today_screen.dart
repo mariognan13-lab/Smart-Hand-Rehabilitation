@@ -57,16 +57,38 @@ class TodayScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusPill(
-                        label: provider.hasLiveData
-                            ? context.strings.live
-                            : context.strings.noSignal,
-                        icon: provider.hasLiveData
-                            ? Icons.sensors_rounded
-                            : Icons.sensors_off_rounded,
-                      ),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        StatusPill(
+                          label: provider.hasLiveData
+                              ? context.strings.live
+                              : context.strings.noSignal,
+                          icon: provider.hasLiveData
+                              ? Icons.sensors_rounded
+                              : Icons.sensors_off_rounded,
+                        ),
+                        if (provider.isConnected ||
+                            provider.isConnecting ||
+                            provider.isReconnecting)
+                          OutlinedButton.icon(
+                            key: const ValueKey('dashboard-disconnect-glove'),
+                            onPressed: () => provider.disconnect(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .error,
+                              side: BorderSide(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                            icon: const Icon(Icons.bluetooth_disabled_rounded),
+                            label: Text(context.strings.disconnectGlove),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 18),
                     Text(

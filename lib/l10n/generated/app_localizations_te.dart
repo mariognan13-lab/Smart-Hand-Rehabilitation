@@ -189,11 +189,11 @@ class AppLocalizationsTe extends AppLocalizations {
   String get gripHint => 'పట్టు కొలత: 0–1023';
 
   @override
-  String get handNoSignal => 'చేతి నమూనా. సంకేతం లేదు.';
+  String get handNoSignal => 'ఎడమ చేతి నమూనా. సిగ్నల్ లేదు.';
 
   @override
   String get handLiveHint =>
-      'తొడుగు తాజా కొలతలకు అనుగుణంగా చేతి భంగిమ మారుతుంది. వేలు కొలత కోసం దాని బార్‌ను ఎంచుకోండి.';
+      'గ్లోవ్ ప్రత్యక్ష రీడింగులతో ఎడమ చేతి భంగిమ. వేలిని పరిశీలించడానికి బార్ ఎంచుకోండి.';
 
   @override
   String handInspected(String finger) {
@@ -440,7 +440,7 @@ class AppLocalizationsTe extends AppLocalizations {
   String get loadPatientHistory => 'రికార్డింగులను చూడండి';
 
   @override
-  String get exportFile => 'ఫైల్‌ను ఎగుమతి చేయండి';
+  String get exportFile => 'CSV ఎగుమతి';
 
   @override
   String get exportingPatientReadings => 'ఎగుమతి జరుగుతోంది…';
@@ -780,4 +780,50 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get commandRejected =>
       'తొడుగు ఆదేశం పూర్తి చేయలేదు. స్థితిని తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get mailAddress => 'మెయిల్ చిరునామా';
+
+  @override
+  String get mailAddressHint => 'CSV నివేదిక కోసం రోగి లేదా వైద్యుని ఈమెయిల్.';
+
+  @override
+  String get patientInvalidMail =>
+      'చెల్లుబాటు అయ్యే ఈమెయిల్ చిరునామా నమోదు చేయండి.';
+
+  @override
+  String get patientBeforeConnectionHint =>
+      'గ్లోవ్‌ను కనెక్ట్ చేసే ముందు రోగి వివరాలు, సంరక్షణ సంప్రదింపులు మరియు నివేదిక ఈమెయిల్ నమోదు చేయండి.';
+
+  @override
+  String get continueToGlove => 'గ్లోవ్ కనెక్షన్‌కు కొనసాగించండి';
+
+  @override
+  String get editPatientDetails => 'రోగి వివరాలను సవరించండి';
+
+  @override
+  String get sendToMail => 'మెయిల్‌కు పంపండి';
+
+  @override
+  String get sendingMail => 'మెయిల్ పంపుతోంది…';
+
+  @override
+  String patientMailSent(String mailAddress) {
+    return 'CSV నివేదిక $mailAddressకు పంపబడింది.';
+  }
+
+  @override
+  String get patientMailNotConfigured =>
+      'ఈమెయిల్ సౌకర్యం సిద్ధంగా లేదు. మెయిల్ సర్వర్‌ను ఏర్పాటు చేయమని నిర్వాహకుడిని అడగండి.';
+
+  @override
+  String get patientMailMissingAddress =>
+      'నివేదిక పంపే ముందు రోగి వివరాల్లో మెయిల్ చిరునామా జోడించండి.';
+
+  @override
+  String get patientMailFailed =>
+      'నివేదిక పంపలేకపోయింది. కనెక్షన్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.';
+
+  @override
+  String get leftHand => 'ఎడమ చేయి';
 }

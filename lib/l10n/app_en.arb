@@ -65,8 +65,8 @@
     }
   },
   "gripHint": "Grip sensor reading, 0–1023",
-  "handNoSignal": "Hand model. No signal.",
-  "handLiveHint": "Hand pose driven by live glove readings. Use the bars to inspect a finger.",
+  "handNoSignal": "Left hand model. No signal.",
+  "handLiveHint": "Left hand pose driven by live glove readings. Use the bars to inspect a finger.",
   "handInspected": "{finger} selected for inspection. Live finger movement.",
   "@handInspected": {
     "description": "{finger} selected for inspection. Live finger movement.",
@@ -167,7 +167,7 @@
   "patientSaveDelayed": "Database save delayed. Keep this app open while it retries.",
   "patientHistory": "Patient history",
   "loadPatientHistory": "Load recordings",
-  "exportFile": "Export file",
+  "exportFile": "Export CSV",
   "exportingPatientReadings": "Exporting…",
   "patientExportReady": "Hand readings export ready.",
   "patientExportFailed": "Couldn’t export the readings. Try again.",
@@ -188,7 +188,13 @@
   "timedExerciseHint": "The exercise timer runs inside the current patient recording.",
   "localSessionHistory": "Earlier local sessions",
   "patientRecordingStorage": "Patient recordings in the connected database",
-  "@patientRecordingActive": {"placeholders": {"patientId": {"type": "String"}}},
+  "@patientRecordingActive": {
+    "placeholders": {
+      "patientId": {
+        "type": "String"
+      }
+    }
+  },
   "bluetoothEnabled": "Bluetooth enabled",
   "bluetoothDisabled": "Bluetooth disabled",
   "scanOrSelect": "Scan or select a paired glove.",
@@ -245,7 +251,13 @@
   "allOn": "All on",
   "allOff": "All off",
   "releaseMotor": "Send OFF to {finger}",
-  "@releaseMotor": {"placeholders": {"finger": {"type": "String"}}},
+  "@releaseMotor": {
+    "placeholders": {
+      "finger": {
+        "type": "String"
+      }
+    }
+  },
   "unconfirmed": "Unconfirmed",
   "on": "On",
   "off": "Off",
@@ -274,7 +286,13 @@
   "disconnectedBeforeAck": "Glove disconnected before acknowledgement.",
   "sessionDiscarded": "Session discarded: no sensor readings were recorded.",
   "sessionInterrupted": "Recording interrupted. Saved {count} readings.",
-  "@sessionInterrupted": {"placeholders": {"count": {"type": "int"}}},
+  "@sessionInterrupted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "sessionSaved": "Session saved ({count} readings).",
   "@sessionSaved": {
     "description": "Session saved ({count} readings).",
@@ -311,5 +329,25 @@
   "communicationOverflow": "Glove communication overflow. Output state is unknown; refresh status.",
   "cannotSaveEmptySession": "Cannot save a session without sensor readings.",
   "storageFailed": "Session storage failed.",
-  "commandRejected": "The glove could not complete the command. Check its status and try again."
+  "commandRejected": "The glove could not complete the command. Check its status and try again.",
+  "mailAddress": "Mail address",
+  "mailAddressHint": "Patient or doctor email for the CSV report.",
+  "patientInvalidMail": "Enter a valid email address.",
+  "patientBeforeConnectionHint": "Enter the patient details, care contacts and report email before connecting the glove.",
+  "continueToGlove": "Continue to glove",
+  "editPatientDetails": "Edit patient details",
+  "sendToMail": "Send to mail",
+  "sendingMail": "Sending mail…",
+  "patientMailSent": "CSV report sent to {mailAddress}.",
+  "patientMailNotConfigured": "Email delivery is not configured. Ask the administrator to set up the mail server.",
+  "patientMailMissingAddress": "Add a mail address in patient intake before sending the report.",
+  "patientMailFailed": "Couldn’t send the report. Check the connection and try again.",
+  "leftHand": "Left hand",
+  "@patientMailSent": {
+    "placeholders": {
+      "mailAddress": {
+        "type": "String"
+      }
+    }
+  }
 }

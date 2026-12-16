@@ -33,7 +33,7 @@ class _LiveHandScreenState extends State<LiveHandScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(title: strings.movement),
+          SectionHeader(title: strings.movement, caption: strings.leftHand),
           const SizedBox(height: 12),
           AspectRatio(
             aspectRatio: 1.13,

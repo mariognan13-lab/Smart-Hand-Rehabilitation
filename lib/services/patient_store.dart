@@ -25,7 +25,11 @@ abstract interface class PatientStore {
   Future<PatientAnalysis> reanalyze(PatientRecordingRef recording);
 }
 
-class MySqlPatientStore implements PatientStore {
+abstract interface class PatientMailStore {
+  Future<String> emailReadings(String patientId);
+}
+
+class MySqlPatientStore implements PatientStore, PatientMailStore {
   MySqlPatientStore({required this._baseUrl});
 
   final Uri _baseUrl;
@@ -49,7 +53,8 @@ class MySqlPatientStore implements PatientStore {
           .timeout(timeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         String? code;
-        if (response.statusCode == 409) {
+        if (response.headers['content-type']?.contains('application/json') ??
+            false) {
           try {
             final body = jsonDecode(utf8.decode(response.bodyBytes));
             if (body case {'error': final String value}) code = value;
@@ -171,6 +176,15 @@ class MySqlPatientStore implements PatientStore {
     } finally {
       client.close();
     }
+  }
+
+  @override
+  Future<String> emailReadings(String patientId) async {
+    final source = await _send('POST', 'patient-mail', {
+      'patientId': patientId,
+    }, timeout: const Duration(seconds: 60));
+    return (jsonDecode(source) as Map<String, dynamic>)['mailAddress']
+        as String;
   }
 
   @override

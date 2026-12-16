@@ -12,6 +12,7 @@ import '../widgets/app_components.dart';
 import '../widgets/patient_recording_widgets.dart';
 import 'app_shell.dart';
 import 'patient_history_view.dart';
+import 'patient_assignment_screen.dart';
 import 'settings_screen.dart';
 
 class ConnectionScreen extends StatefulWidget {
@@ -143,6 +144,14 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
 
   Future<void> _connectToDevice(BtcDevice device) async {
     final provider = context.read<GloveDataProvider>();
+    if (provider.preparedPatient == null) {
+      final ready = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const PatientAssignmentScreen(beforeConnection: true),
+        ),
+      );
+      if (ready != true || !mounted) return;
+    }
     if (!mounted) return;
     setState(() {
       _busy = true;
@@ -219,6 +228,33 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
             ),
             const SizedBox(height: 18),
             const PatientRecordingStatus(),
+            if (provider.preparedPatient case final patient?) ...[
+              ClinicalCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      patient.name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(patient.mailAddress ?? ''),
+                    TextButton(
+                      onPressed: connecting
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const PatientAssignmentScreen(
+                                  beforeConnection: true,
+                                ),
+                              ),
+                            ),
+                      child: Text(context.strings.editPatientDetails),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (provider.patientRecorder case final recorder?) ...[
               Align(
                 alignment: Alignment.centerLeft,

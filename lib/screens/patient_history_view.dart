@@ -60,6 +60,8 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
   PatientAnalysis? _analysis;
   bool _loading = false, _analyzing = false;
   bool _exporting = false;
+  bool _mailing = false;
+  String? _mailedTo, _mailError;
   bool? _exportSucceeded;
   bool _historyFailed = false, _analysisFailed = false;
   int _request = 0;
@@ -87,6 +89,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
     _analysis = null;
     _loading = _analyzing = _historyFailed = _analysisFailed = false;
     _exportSucceeded = null;
+    _mailedTo = _mailError = null;
   }
 
   @override
@@ -96,7 +99,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
   }
 
   void _submit() {
-    if (_loading || _exporting) return;
+    if (_loading || _exporting || _mailing) return;
     if (widget.activePatient case final String id) {
       unawaited(_load(id));
     } else if (_form.currentState?.validate() ?? false) {
@@ -149,7 +152,13 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
 
   Future<void> _export() async {
     final id = _loadedId;
-    if (id == null || _recordings.isEmpty || _loading || _exporting) return;
+    if (id == null ||
+        _recordings.isEmpty ||
+        _loading ||
+        _exporting ||
+        _mailing) {
+      return;
+    }
     setState(() {
       _exporting = true;
       _exportSucceeded = null;
@@ -170,6 +179,37 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
           if (_loadedId == id) _exportSucceeded = succeeded;
         });
       }
+    }
+  }
+
+  Future<void> _sendMail() async {
+    final id = _loadedId;
+    final store = widget.store;
+    if (id == null ||
+        store is! PatientMailStore ||
+        _recordings.isEmpty ||
+        _loading ||
+        _exporting ||
+        _mailing) {
+      return;
+    }
+    setState(() {
+      _mailing = true;
+      _mailedTo = _mailError = null;
+    });
+    try {
+      final address = await (store as PatientMailStore).emailReadings(id);
+      if (mounted && _loadedId == id) setState(() => _mailedTo = address);
+    } catch (error) {
+      if (mounted && _loadedId == id) {
+        setState(
+          () => _mailError = error is PatientStoreException
+              ? error.code ?? 'mail_delivery_failed'
+              : 'mail_delivery_failed',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _mailing = false);
     }
   }
 
@@ -196,7 +236,7 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                   PatientIdField(
                     controller: _id,
                     onSubmit: _submit,
-                    enabled: !_exporting,
+                    enabled: !_exporting && !_mailing,
                     onChanged: (_) => setState(_reset),
                   ),
                 Wrap(
@@ -204,13 +244,18 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                   runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _loading || _exporting ? null : _submit,
+                      onPressed: _loading || _exporting || _mailing
+                          ? null
+                          : _submit,
                       icon: const Icon(Icons.history_rounded),
                       label: Text(strings.loadPatientHistory),
                     ),
                     OutlinedButton.icon(
                       onPressed:
-                          _loadedId == null || _recordings.isEmpty || _exporting
+                          _loadedId == null ||
+                              _recordings.isEmpty ||
+                              _exporting ||
+                              _mailing
                           ? null
                           : _export,
                       icon: const Icon(Icons.file_download_outlined),
@@ -220,8 +265,45 @@ class _PatientHistoryViewState extends State<PatientHistoryView> {
                             : strings.exportFile,
                       ),
                     ),
+                    OutlinedButton.icon(
+                      onPressed:
+                          _loadedId == null ||
+                              _recordings.isEmpty ||
+                              _exporting ||
+                              _mailing ||
+                              widget.store is! PatientMailStore
+                          ? null
+                          : _sendMail,
+                      icon: _mailing
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.mail_outline_rounded),
+                      label: Text(
+                        _mailing ? strings.sendingMail : strings.sendToMail,
+                      ),
+                    ),
                   ],
                 ),
+                if (_mailedTo != null || _mailError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _mailedTo != null
+                            ? strings.patientMailSent(_mailedTo!)
+                            : switch (_mailError) {
+                                'mail_not_configured' =>
+                                  strings.patientMailNotConfigured,
+                                'mail_address_missing' =>
+                                  strings.patientMailMissingAddress,
+                                _ => strings.patientMailFailed,
+                              },
+                      ),
+                    ),
+                  ),
                 if (_exportSucceeded case final bool succeeded)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),

@@ -188,11 +188,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get gripHint => 'पकड़ का माप: 0–1023';
 
   @override
-  String get handNoSignal => 'हाथ का मॉडल। संकेत नहीं है।';
+  String get handNoSignal => 'बाएँ हाथ का मॉडल। कोई सिग्नल नहीं।';
 
   @override
   String get handLiveHint =>
-      'हाथ की मुद्रा दस्ताने के लाइव माप पर आधारित है। किसी उँगली का माप देखने के लिए उसका बार चुनें।';
+      'दस्ताने की लाइव रीडिंग से बाएँ हाथ की मुद्रा। उँगली की जाँच के लिए बार चुनें।';
 
   @override
   String handInspected(String finger) {
@@ -438,7 +438,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get loadPatientHistory => 'रिकॉर्डिंग देखें';
 
   @override
-  String get exportFile => 'फ़ाइल निर्यात करें';
+  String get exportFile => 'CSV निर्यात करें';
 
   @override
   String get exportingPatientReadings => 'निर्यात हो रहा है…';
@@ -779,4 +779,49 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get commandRejected =>
       'दस्ताना आदेश पूरा नहीं कर सका। स्थिति जाँचकर फिर प्रयास करें।';
+
+  @override
+  String get mailAddress => 'मेल पता';
+
+  @override
+  String get mailAddressHint => 'CSV रिपोर्ट के लिए मरीज़ या डॉक्टर का ईमेल।';
+
+  @override
+  String get patientInvalidMail => 'मान्य ईमेल पता दर्ज करें।';
+
+  @override
+  String get patientBeforeConnectionHint =>
+      'दस्ताना जोड़ने से पहले मरीज़ का विवरण, देखभाल के संपर्क और रिपोर्ट का ईमेल दर्ज करें।';
+
+  @override
+  String get continueToGlove => 'दस्ताना जोड़ने के लिए आगे बढ़ें';
+
+  @override
+  String get editPatientDetails => 'मरीज़ का विवरण बदलें';
+
+  @override
+  String get sendToMail => 'मेल पर भेजें';
+
+  @override
+  String get sendingMail => 'मेल भेजा जा रहा है…';
+
+  @override
+  String patientMailSent(String mailAddress) {
+    return 'CSV रिपोर्ट $mailAddress पर भेजी गई।';
+  }
+
+  @override
+  String get patientMailNotConfigured =>
+      'ईमेल की सुविधा तैयार नहीं है। व्यवस्थापक से मेल सर्वर सेट करने को कहें।';
+
+  @override
+  String get patientMailMissingAddress =>
+      'रिपोर्ट भेजने से पहले मरीज़ के विवरण में मेल पता जोड़ें।';
+
+  @override
+  String get patientMailFailed =>
+      'रिपोर्ट नहीं भेजी जा सकी। कनेक्शन जाँचें और फिर कोशिश करें।';
+
+  @override
+  String get leftHand => 'बायाँ हाथ';
 }

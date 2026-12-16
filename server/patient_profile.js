@@ -4,6 +4,7 @@ const fields = [
   { key: 'area', column: 'area', required: true },
   { key: 'city', column: 'city', required: true },
   { key: 'state', column: 'state', required: true },
+  { key: 'mailAddress', column: 'mail_address', mail: true },
   { key: 'familyMemberName', column: 'family_member_name' },
   { key: 'familyMemberPhone', column: 'family_member_phone', phone: true },
   { key: 'physiotherapistName', column: 'physiotherapist_name' },
@@ -14,6 +15,13 @@ const columns = fields.map(field => field.column);
 const controlCharacter = /[\x00-\x1f\x7f]/;
 const phonePattern = /^\+?[0-9 ().-]+$/;
 
+export function isMailAddressValid(value) {
+  return typeof value === 'string' && value.length <= 254 &&
+    !controlCharacter.test(value) && value.split('@')[0].length <= 64 &&
+    !value.startsWith('.') && !value.includes('..') && !value.includes('.@') &&
+    /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$/.test(value);
+}
+
 export function parseProfile(input) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) return null;
   const revision = input.revision ?? null;
@@ -21,7 +29,7 @@ export function parseProfile(input) {
     return null;
   }
   const profile = { revision };
-  for (const { key, required, phone } of fields) {
+  for (const { key, required, phone, mail } of fields) {
     const value = input[key];
     if (value == null && !required) {
       profile[key] = null;
@@ -29,7 +37,8 @@ export function parseProfile(input) {
     }
     if (typeof value !== 'string' || controlCharacter.test(value)) return null;
     const trimmed = value.trim();
-    if ((!trimmed && required) || trimmed.length > (phone ? 32 : 120)) return null;
+    if ((!trimmed && required) || trimmed.length > (mail ? 254 : phone ? 32 : 120)) return null;
+    if (trimmed && mail && !isMailAddressValid(trimmed)) return null;
     if (trimmed && phone) {
       const digitCount = trimmed.replace(/[^0-9]/g, '').length;
       if (!phonePattern.test(trimmed) || digitCount < 7 || digitCount > 15) return null;

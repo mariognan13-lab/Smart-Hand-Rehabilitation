@@ -65,6 +65,7 @@ class GloveDataProvider extends ChangeNotifier {
   bool _legacyFirmware = false;
   bool _supportsProtocol = false;
   bool _assigningPatient = false;
+  PatientProfile? _preparedPatient;
   PatientStartFailure? _patientStartFailure;
   ({PatientRecordingRef recording, PatientProfile profile})? _draftIntake;
   PatientRecordingRef? _exerciseRecording;
@@ -96,6 +97,21 @@ class GloveDataProvider extends ChangeNotifier {
 
   bool get isConnected => _connection != null;
   String? get patientId => patientRecorder?.active?.patientId;
+  PatientProfile? get preparedPatient => _preparedPatient;
+
+  bool preparePatient(PatientProfile profile) {
+    if (_disposed ||
+        isConnected ||
+        _isConnecting ||
+        !profile.isValid ||
+        !isPatientMailValid(profile.mailAddress ?? '')) {
+      return false;
+    }
+    _preparedPatient = profile;
+    _notify();
+    return true;
+  }
+
   bool get needsPatient =>
       patientRecorder != null && isConnected && patientId == null;
   bool get assigningPatient => _assigningPatient;
@@ -178,7 +194,11 @@ class GloveDataProvider extends ChangeNotifier {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _reconnectAttempts = 0;
-    return _connect(device);
+    final connected = await _connect(device);
+    if (connected && patientRecorder != null && _preparedPatient != null) {
+      await assignPatient(_preparedPatient!);
+    }
+    return connected;
   }
 
   Future<bool> assignPatient(PatientProfile profile) async {
@@ -419,7 +439,10 @@ class GloveDataProvider extends ChangeNotifier {
     _history.clear();
     _buffer.clear();
     _discardFrame = false;
-    if (manual) _connectionError = null;
+    if (manual) {
+      _connectionError = null;
+      _preparedPatient = null;
+    }
     final sessionEnd = _isSessionActive
         ? _stopSession(interrupted: true)
         : Future.value(false);

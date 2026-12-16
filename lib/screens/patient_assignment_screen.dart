@@ -14,6 +14,7 @@ enum _Field {
   area,
   city,
   state,
+  mailAddress,
   familyName,
   familyPhone,
   physiotherapistName,
@@ -24,7 +25,9 @@ enum _Field {
 enum _LookupNotice { invalidId, newPatient, failed }
 
 class PatientAssignmentScreen extends StatefulWidget {
-  const PatientAssignmentScreen({super.key});
+  const PatientAssignmentScreen({super.key, this.beforeConnection = false});
+
+  final bool beforeConnection;
 
   @override
   State<PatientAssignmentScreen> createState() =>
@@ -41,6 +44,38 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
   PatientProfile? _loadedProfile;
   _LookupNotice? _lookupNotice;
   bool _loading = false, _reviewFields = false, _showStartFailure = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = context.read<GloveDataProvider>();
+    _showStartFailure = provider.patientStartFailure != null;
+    final profile = provider.preparedPatient;
+    if (profile != null) {
+      _patient.text = _enteredPatientId = profile.patientId;
+      _fillProfile(profile);
+    }
+  }
+
+  void _fillProfile(PatientProfile profile) {
+    _loadedProfile = profile;
+    final values = {
+      _Field.name: profile.name,
+      _Field.phone: profile.phone,
+      _Field.area: profile.area,
+      _Field.city: profile.city,
+      _Field.state: profile.state,
+      _Field.mailAddress: profile.mailAddress,
+      _Field.familyName: profile.familyMemberName,
+      _Field.familyPhone: profile.familyMemberPhone,
+      _Field.physiotherapistName: profile.physiotherapistName,
+      _Field.physiotherapistPhone: profile.physiotherapistPhone,
+      _Field.previousDoctor: profile.previousDoctorName,
+    };
+    for (final entry in values.entries) {
+      _inputs[entry.key]!.text = entry.value ?? '';
+    }
+  }
 
   @override
   void dispose() {
@@ -81,7 +116,8 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
       setState(() => _lookupNotice = _LookupNotice.invalidId);
       return;
     }
-    final store = provider.patientRecorder!.store;
+    final store = provider.patientRecorder?.store;
+    if (store == null) return;
     setState(() {
       _loading = true;
       _lookupNotice = null;
@@ -90,7 +126,9 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
     });
     try {
       final profile = await store.lookupProfile(id);
-      if (!mounted || !provider.needsPatient || _patient.text.trim() != id) {
+      if (!mounted ||
+          (!widget.beforeConnection && !provider.needsPatient) ||
+          _patient.text.trim() != id) {
         return;
       }
       setState(() {
@@ -99,21 +137,7 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
           _lookupNotice = _LookupNotice.newPatient;
           return;
         }
-        final values = {
-          _Field.name: profile.name,
-          _Field.phone: profile.phone,
-          _Field.area: profile.area,
-          _Field.city: profile.city,
-          _Field.state: profile.state,
-          _Field.familyName: profile.familyMemberName,
-          _Field.familyPhone: profile.familyMemberPhone,
-          _Field.physiotherapistName: profile.physiotherapistName,
-          _Field.physiotherapistPhone: profile.physiotherapistPhone,
-          _Field.previousDoctor: profile.previousDoctorName,
-        };
-        for (final entry in values.entries) {
-          _inputs[entry.key]!.text = entry.value ?? '';
-        }
+        _fillProfile(profile);
       });
     } catch (_) {
       if (mounted) setState(() => _lookupNotice = _LookupNotice.failed);
@@ -133,22 +157,26 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
       _reviewFields = false;
       _showStartFailure = true;
     });
-    await provider.assignPatient(
-      PatientProfile(
-        patientId: _patient.text.trim(),
-        revision: _loadedProfile?.revision,
-        name: _value(_Field.name),
-        phone: _value(_Field.phone),
-        area: _value(_Field.area),
-        city: _value(_Field.city),
-        state: _value(_Field.state),
-        familyMemberName: _optional(_Field.familyName),
-        familyMemberPhone: _optional(_Field.familyPhone),
-        physiotherapistName: _optional(_Field.physiotherapistName),
-        physiotherapistPhone: _optional(_Field.physiotherapistPhone),
-        previousDoctorName: _optional(_Field.previousDoctor),
-      ),
+    final profile = PatientProfile(
+      patientId: _patient.text.trim(),
+      revision: _loadedProfile?.revision,
+      name: _value(_Field.name),
+      phone: _value(_Field.phone),
+      area: _value(_Field.area),
+      city: _value(_Field.city),
+      state: _value(_Field.state),
+      mailAddress: _value(_Field.mailAddress),
+      familyMemberName: _optional(_Field.familyName),
+      familyMemberPhone: _optional(_Field.familyPhone),
+      physiotherapistName: _optional(_Field.physiotherapistName),
+      physiotherapistPhone: _optional(_Field.physiotherapistPhone),
+      previousDoctorName: _optional(_Field.previousDoctor),
     );
+    if (widget.beforeConnection) {
+      if (provider.preparePatient(profile)) Navigator.of(context).pop(true);
+    } else {
+      await provider.assignPatient(profile);
+    }
   }
 
   Widget _field(
@@ -160,6 +188,7 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
     _Field? contactName,
   }) {
     final strings = context.strings;
+    final mail = field == _Field.mailAddress;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: TextFormField(
@@ -167,17 +196,26 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
         enabled: enabled,
         autocorrect: false,
         enableSuggestions: false,
-        textCapitalization: phone
+        textCapitalization: phone || mail
             ? TextCapitalization.none
             : TextCapitalization.words,
-        keyboardType: phone ? TextInputType.phone : TextInputType.text,
+        keyboardType: mail
+            ? TextInputType.emailAddress
+            : phone
+            ? TextInputType.phone
+            : TextInputType.text,
         textInputAction: TextInputAction.next,
-        maxLength: phone ? patientPhoneLimit : patientProfileTextLimit,
+        maxLength: mail
+            ? patientMailLimit
+            : phone
+            ? patientPhoneLimit
+            : patientProfileTextLimit,
         autovalidateMode: AutovalidateMode.onUnfocus,
         decoration: InputDecoration(
           border: const OutlineInputBorder(),
           labelText: label,
           counterText: '',
+          helperText: mail ? strings.mailAddressHint : null,
         ),
         validator: (raw) {
           final value = raw?.trim() ?? '';
@@ -186,6 +224,11 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
           }
           if (contactName != null && _value(contactName).isEmpty) {
             return strings.patientContactNeedsName;
+          }
+          if (mail) {
+            return isPatientMailValid(value)
+                ? null
+                : strings.patientInvalidMail;
           }
           if (phone) {
             return isPatientPhoneValid(value)
@@ -241,11 +284,12 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
             enabled: !busy,
             onChanged: _patientIdChanged,
           ),
-          OutlinedButton.icon(
-            onPressed: busy ? null : _load,
-            icon: const Icon(Icons.person_search_outlined),
-            label: Text(strings.loadPatientDetails),
-          ),
+          if (context.read<GloveDataProvider>().patientRecorder != null)
+            OutlinedButton.icon(
+              onPressed: busy ? null : _load,
+              icon: const Icon(Icons.person_search_outlined),
+              label: Text(strings.loadPatientDetails),
+            ),
           if (_loading)
             const Padding(
               padding: EdgeInsets.only(top: 10),
@@ -268,6 +312,12 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
             enabled: !busy,
             requiredValue: true,
             phone: true,
+          ),
+          _field(
+            _Field.mailAddress,
+            strings.mailAddress,
+            enabled: !busy,
+            requiredValue: true,
           ),
           _field(
             _Field.area,
@@ -328,6 +378,9 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
     );
 
     return Scaffold(
+      appBar: widget.beforeConnection
+          ? AppBar(title: Text(strings.assignPatient))
+          : null,
       body: ResponsivePage(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
         child: SingleChildScrollView(
@@ -338,7 +391,9 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
               children: [
                 AppPageHeader(
                   title: strings.assignPatient,
-                  subtitle: strings.assignPatientHint,
+                  subtitle: widget.beforeConnection
+                      ? strings.patientBeforeConnectionHint
+                      : strings.assignPatientHint,
                 ),
                 const SizedBox(height: 16),
                 const PatientRecordingStatus(),
@@ -379,9 +434,18 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
                   runSpacing: 8,
                   children: [
                     TextButton(
-                      onPressed: () =>
-                          context.read<GloveDataProvider>().disconnect(),
-                      child: Text(strings.disconnectGlove),
+                      onPressed: () {
+                        if (widget.beforeConnection) {
+                          Navigator.of(context).pop(false);
+                        } else {
+                          context.read<GloveDataProvider>().disconnect();
+                        }
+                      },
+                      child: Text(
+                        widget.beforeConnection
+                            ? strings.cancel
+                            : strings.disconnectGlove,
+                      ),
                     ),
                     ElevatedButton.icon(
                       onPressed: busy ? null : _assign,
@@ -390,7 +454,11 @@ class _PatientAssignmentScreenState extends State<PatientAssignmentScreen> {
                         size: 18,
                       ),
                       label: Text(
-                        saving ? strings.saving : strings.beginPatientRecording,
+                        saving
+                            ? strings.saving
+                            : widget.beforeConnection
+                            ? strings.continueToGlove
+                            : strings.beginPatientRecording,
                       ),
                     ),
                   ],

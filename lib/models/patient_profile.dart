@@ -2,6 +2,19 @@ import 'patient_recording.dart';
 
 const patientProfileTextLimit = 120;
 const patientPhoneLimit = 32;
+const patientMailLimit = 254;
+final _mail = RegExp(
+  r'^[a-zA-Z0-9.!#$%&\x27*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)+$',
+);
+
+bool isPatientMailValid(String value) =>
+    value.length <= patientMailLimit &&
+    !_controlCharacters.hasMatch(value) &&
+    value.split('@').first.length <= 64 &&
+    !value.startsWith('.') &&
+    !value.contains('..') &&
+    !value.contains('.@') &&
+    _mail.hasMatch(value);
 final _controlCharacters = RegExp(r'[\x00-\x1f\x7f]');
 final _phone = RegExp(r'^\+?[0-9 ().-]+$');
 final _nonDigits = RegExp(r'[^0-9]');
@@ -28,6 +41,7 @@ class PatientProfile {
     required this.area,
     required this.city,
     required this.state,
+    this.mailAddress,
     this.familyMemberName,
     this.familyMemberPhone,
     this.physiotherapistName,
@@ -46,6 +60,7 @@ class PatientProfile {
     area: json['area'] as String,
     city: json['city'] as String,
     state: json['state'] as String,
+    mailAddress: json['mailAddress'] as String?,
     familyMemberName: json['familyMemberName'] as String?,
     familyMemberPhone: json['familyMemberPhone'] as String?,
     physiotherapistName: json['physiotherapistName'] as String?,
@@ -56,6 +71,7 @@ class PatientProfile {
 
   final String patientId;
   final String name, phone, area, city, state;
+  final String? mailAddress;
   final String? familyMemberName, familyMemberPhone;
   final String? physiotherapistName, physiotherapistPhone;
   final String? previousDoctorName;
@@ -73,6 +89,7 @@ class PatientProfile {
         previousDoctorName,
       ].whereType<String>().every(isPatientProfileTextValid) &&
       isPatientPhoneValid(phone) &&
+      (mailAddress == null || isPatientMailValid(mailAddress!)) &&
       (familyMemberPhone == null ||
           (familyMemberName != null &&
               isPatientPhoneValid(familyMemberPhone!))) &&
@@ -87,6 +104,7 @@ class PatientProfile {
     'area': area,
     'city': city,
     'state': state,
+    'mailAddress': mailAddress,
     'familyMemberName': familyMemberName,
     'familyMemberPhone': familyMemberPhone,
     'physiotherapistName': physiotherapistName,

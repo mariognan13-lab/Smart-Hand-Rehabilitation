@@ -57,8 +57,8 @@
   "pinky": "कनिष्ठा",
   "fingerBend": "{finger}: झुकाव",
   "gripHint": "पकड़ का माप: 0–1023",
-  "handNoSignal": "हाथ का मॉडल। संकेत नहीं है।",
-  "handLiveHint": "हाथ की मुद्रा दस्ताने के लाइव माप पर आधारित है। किसी उँगली का माप देखने के लिए उसका बार चुनें।",
+  "handNoSignal": "बाएँ हाथ का मॉडल। कोई सिग्नल नहीं।",
+  "handLiveHint": "दस्ताने की लाइव रीडिंग से बाएँ हाथ की मुद्रा। उँगली की जाँच के लिए बार चुनें।",
   "handInspected": "{finger} का माप चुना गया। उँगलियों की गति प्रत्यक्ष दिखाई देती है।",
   "recording": "दर्ज हो रहा है",
   "elapsedTime": "बीता समय",
@@ -132,7 +132,7 @@
   "patientSaveDelayed": "डेटाबेस में सहेजने में देरी है। दोबारा कोशिश होने तक ऐप खुला रखें।",
   "patientHistory": "मरीज़ का इतिहास",
   "loadPatientHistory": "रिकॉर्डिंग देखें",
-  "exportFile": "फ़ाइल निर्यात करें",
+  "exportFile": "CSV निर्यात करें",
   "exportingPatientReadings": "निर्यात हो रहा है…",
   "patientExportReady": "हाथ की रीडिंग की फ़ाइल तैयार है।",
   "patientExportFailed": "रीडिंग निर्यात नहीं हुईं। फिर कोशिश करें।",
@@ -230,5 +230,25 @@
   "communicationOverflow": "दस्ताने की जानकारी पूरी नहीं मिली। कंपन की स्थिति अज्ञात है; स्थिति फिर देखें।",
   "cannotSaveEmptySession": "माप के बिना अभ्यास सुरक्षित नहीं हो सकता।",
   "storageFailed": "अभ्यास सुरक्षित करना विफल हुआ।",
-  "commandRejected": "दस्ताना आदेश पूरा नहीं कर सका। स्थिति जाँचकर फिर प्रयास करें।"
+  "commandRejected": "दस्ताना आदेश पूरा नहीं कर सका। स्थिति जाँचकर फिर प्रयास करें।",
+  "mailAddress": "मेल पता",
+  "mailAddressHint": "CSV रिपोर्ट के लिए मरीज़ या डॉक्टर का ईमेल।",
+  "patientInvalidMail": "मान्य ईमेल पता दर्ज करें।",
+  "patientBeforeConnectionHint": "दस्ताना जोड़ने से पहले मरीज़ का विवरण, देखभाल के संपर्क और रिपोर्ट का ईमेल दर्ज करें।",
+  "continueToGlove": "दस्ताना जोड़ने के लिए आगे बढ़ें",
+  "editPatientDetails": "मरीज़ का विवरण बदलें",
+  "sendToMail": "मेल पर भेजें",
+  "sendingMail": "मेल भेजा जा रहा है…",
+  "patientMailSent": "CSV रिपोर्ट {mailAddress} पर भेजी गई।",
+  "patientMailNotConfigured": "ईमेल की सुविधा तैयार नहीं है। व्यवस्थापक से मेल सर्वर सेट करने को कहें।",
+  "patientMailMissingAddress": "रिपोर्ट भेजने से पहले मरीज़ के विवरण में मेल पता जोड़ें।",
+  "patientMailFailed": "रिपोर्ट नहीं भेजी जा सकी। कनेक्शन जाँचें और फिर कोशिश करें।",
+  "leftHand": "बायाँ हाथ",
+  "@patientMailSent": {
+    "placeholders": {
+      "mailAddress": {
+        "type": "String"
+      }
+    }
+  }
 }

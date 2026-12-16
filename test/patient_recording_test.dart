@@ -14,6 +14,7 @@ import 'package:smart_glove_app/models/rehab_session.dart';
 import 'package:smart_glove_app/providers/glove_data_provider.dart';
 import 'package:smart_glove_app/screens/app_shell.dart';
 import 'package:smart_glove_app/screens/patient_history_view.dart';
+import 'package:smart_glove_app/screens/patient_assignment_screen.dart';
 import 'package:smart_glove_app/services/patient_recorder.dart';
 import 'package:smart_glove_app/services/patient_store.dart';
 import 'package:smart_glove_app/services/storage_service.dart';
@@ -39,6 +40,7 @@ void main() {
         area: 'Test area',
         city: city,
         state: 'Test state',
+        mailAddress: 'doctor@example.test',
       );
 
   setUp(() async {
@@ -57,6 +59,149 @@ void main() {
     await provider.disconnect();
     provider.dispose();
   });
+
+  testWidgets(
+    'requires report email before preparing and connecting the glove',
+    (tester) async {
+      await tester.runAsync(provider.disconnect);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: provider,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const PatientAssignmentScreen(beforeConnection: true),
+                    ),
+                  ),
+                  child: const Text('Open intake'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open intake'));
+      await tester.pumpAndSettle();
+      Finder field(String label) => find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == label,
+      );
+      Future<void> fill(String label, String value) async {
+        await tester.ensureVisible(field(label));
+        await tester.enterText(field(label), value);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> proceed() async {
+        await tester.ensureVisible(find.text('Continue to glove'));
+        await tester.tap(find.text('Continue to glove'));
+        await tester.pumpAndSettle();
+      }
+
+      for (final entry in {
+        'Patient ID': 'PAT-EMAIL',
+        'Full name': 'Email patient',
+        'Phone number': '01234567890',
+        'Area / locality': 'Test area',
+        'City': 'Test city',
+        'State': 'Test state',
+      }.entries) {
+        await fill(entry.key, entry.value);
+      }
+      await proceed();
+      expect(provider.preparedPatient, isNull);
+      expect(provider.isConnected, isFalse);
+      expect(store.opened, isEmpty);
+      await fill('Mail address', 'invalid address');
+      await proceed();
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(provider.preparedPatient, isNull);
+      await fill('Mail address', 'doctor@example.test');
+      await proceed();
+      expect(find.text('Open intake'), findsOneWidget);
+      expect(provider.preparedPatient?.mailAddress, 'doctor@example.test');
+      expect(provider.isConnected, isFalse);
+      expect(store.opened, isEmpty);
+      link = SerialLink();
+      await tester.runAsync(() => provider.connectToDevice(device));
+      expect(provider.patientId, 'PAT-EMAIL');
+      expect(store.profiles.single.mailAddress, 'doctor@example.test');
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'mail sends for the loaded patient and prevents duplicate requests',
+    (tester) async {
+      store.histories['PAT-001'] = [
+        PatientRecordingSummary(
+          id: 'first',
+          startedAt: DateTime.utc(2026),
+          endedAt: null,
+          readingCount: 1,
+        ),
+      ];
+      store.mailGate = Completer<String>();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PatientHistoryView(store: store, activePatient: 'PAT-001'),
+          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final send = find.widgetWithText(OutlinedButton, 'Send to mail');
+      expect(tester.widget<OutlinedButton>(send).onPressed, isNotNull);
+      await tester.tap(send);
+      await tester.pump();
+      expect(store.mailedPatients, ['PAT-001']);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Sending mail…'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Export CSV'),
+            )
+            .onPressed,
+        isNull,
+      );
+      store.mailGate!.complete('doctor@example.test');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('CSV report sent to doctor@example.test.'),
+        findsOneWidget,
+      );
+      store.mailGate = null;
+      store.mailError = const PatientStoreException(
+        503,
+        code: 'mail_not_configured',
+      );
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Email delivery is not configured. Ask the administrator to set up the mail server.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('CSV report sent to doctor@example.test.'),
+        findsNothing,
+      );
+    },
+  );
 
   test(
     'requires an ID and never uploads earlier or later connection frames',
@@ -242,6 +387,7 @@ void main() {
       final values = {
         'Full name': 'Intake fixture',
         'Phone number': '01234567890',
+        'Mail address': 'doctor@example.test',
         'Area / locality': 'Test area',
         'City': 'Test city',
         'State': 'Test state',
@@ -309,7 +455,7 @@ void main() {
         ),
       );
       final input = find.byType(TextField);
-      final export = find.text('Export file');
+      final export = find.text('Export CSV');
       bool exportEnabled() =>
           tester
               .widget<OutlinedButton>(
@@ -360,7 +506,7 @@ void main() {
   );
 }
 
-class _PatientStore implements PatientStore {
+class _PatientStore implements PatientStore, PatientMailStore {
   final opened = <PatientRecordingRef>[];
   final closed = <PatientRecordingRef>[];
   final saved = <String, List<PatientReading>>{};
@@ -368,6 +514,9 @@ class _PatientStore implements PatientStore {
   final profiles = <PatientProfile>[];
   final histories = <String, List<PatientRecordingSummary>>{};
   final exports = <String>[];
+  final mailedPatients = <String>[];
+  Completer<String>? mailGate;
+  PatientStoreException? mailError;
   PatientProfile? knownProfile;
   Future<void>? openGate;
   PatientStoreException? openError;
@@ -421,6 +570,13 @@ class _PatientStore implements PatientStore {
     return Stream.value(
       Uint8List.fromList(utf8.encode('patient_id\r\n$patientId\r\n')),
     );
+  }
+
+  @override
+  Future<String> emailReadings(String patientId) async {
+    mailedPatients.add(patientId);
+    if (mailError case final error?) throw error;
+    return mailGate?.future ?? 'doctor@example.test';
   }
 
   @override

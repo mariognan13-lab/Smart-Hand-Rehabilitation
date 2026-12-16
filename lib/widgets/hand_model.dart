@@ -11,28 +11,42 @@ const _fingerBones = [
 ];
 
 class _HandMesh {
-  _HandMesh(this.joints, this.vertices, this.faces);
+  _HandMesh(this.joints, this.vertices, this.faces, this.texture);
 
   final List<_Point3> joints;
   final List<_MeshVertex> vertices;
   final List<_MeshFace> faces;
+  final ui.Image texture;
   late final Rect restBounds = _HandCamera.bounds(vertices);
   late final double wristEnd = vertices.fold<double>(
     0,
     (end, vertex) => math.max(end, vertex.position.y),
   );
 
-  static Future<_HandMesh> load() => rootBundle.loadStructuredBinaryData(
-    'assets/hand/right.glb',
-    (bytes) async => _decode(bytes),
-  );
+  static Future<_HandMesh>? _loaded;
+  static _HandMesh? _cached;
 
-  static _HandMesh _decode(ByteData bytes) {
+  static Future<_HandMesh> load() =>
+      _cached == null ? _loaded ??= _load() : SynchronousFuture(_cached!);
+
+  static Future<_HandMesh> _load() async {
+    final bytes = await rootBundle.load('assets/hand/right.glb');
+    final image = await rootBundle.load('assets/hand/skin_detail_4k.png');
+    final codec = await ui.instantiateImageCodec(
+      image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes),
+    );
+    final texture = (await codec.getNextFrame()).image;
+    codec.dispose();
+    return _cached = _decode(bytes, texture);
+  }
+
+  static _HandMesh _decode(ByteData bytes, ui.Image texture) {
     final model = _GlbAsset(bytes);
     final mesh = model.document['meshes'][0]['primitives'][0];
     final attributes = mesh['attributes'];
     final positions = model.accessor(attributes['POSITION'] as int);
     final normals = model.accessor(attributes['NORMAL'] as int);
+    final coordinates = model.accessor(attributes['TEXCOORD_0'] as int);
     final influences = model.accessor(attributes['JOINTS_0'] as int);
     final weights = model.accessor(attributes['WEIGHTS_0'] as int);
     final indices = model.accessor(mesh['indices'] as int);
@@ -79,6 +93,10 @@ class _HandMesh {
         _MeshVertex(
           position: position,
           normal: normal,
+          texture: Offset(
+            coordinates.floatAt(index, 0) * texture.width,
+            coordinates.floatAt(index, 1) * texture.height,
+          ),
           influences: jointsForVertex,
           finger: finger,
           nail: finger == null
@@ -103,7 +121,64 @@ class _HandMesh {
           : null;
       faces.add(_MeshFace(a, b, c, finger));
     }
-    return _HandMesh(joints, vertices, faces);
+    // Split each triangle once. Project midpoints onto the smooth tangent
+    // surface to refine the silhouette, retaining the original skin weights.
+    final edges = <(int, int), int>{};
+    int midpoint(int a, int b) {
+      final key = a < b ? (a, b) : (b, a);
+      return edges.putIfAbsent(key, () {
+        final first = vertices[a], second = vertices[b];
+        final edge = second.position - first.position;
+        final position =
+            (first.position + second.position) * 0.5 +
+            (second.normal * edge.dot(second.normal) -
+                    first.normal * edge.dot(first.normal)) *
+                0.125;
+        final normal = (first.normal + second.normal).unit;
+        final weights = <int, double>{};
+        for (final vertex in [first, second]) {
+          for (final influence in vertex.influences) {
+            weights.update(
+              influence.bone,
+              (value) => value + influence.weight * 0.5,
+              ifAbsent: () => influence.weight * 0.5,
+            );
+          }
+        }
+        final finger = first.finger ?? second.finger;
+        final index = vertices.length;
+        vertices.add(
+          _MeshVertex(
+            position: position,
+            normal: normal,
+            texture: (first.texture + second.texture) * 0.5,
+            influences: [
+              for (final entry in weights.entries)
+                _Influence(entry.key, entry.value),
+            ],
+            finger: finger,
+            nail: finger == null
+                ? 0
+                : _nailAmount(position, normal, joints, finger),
+          ),
+        );
+        return index;
+      });
+    }
+
+    final refined = <_MeshFace>[];
+    for (final face in faces) {
+      final ab = midpoint(face.a, face.b),
+          bc = midpoint(face.b, face.c),
+          ca = midpoint(face.c, face.a);
+      refined.addAll([
+        _MeshFace(face.a, ab, ca, face.finger),
+        _MeshFace(ab, face.b, bc, face.finger),
+        _MeshFace(ca, bc, face.c, face.finger),
+        _MeshFace(ab, bc, ca, face.finger),
+      ]);
+    }
+    return _HandMesh(joints, vertices, refined, texture);
   }
 
   static double _nailAmount(
@@ -134,6 +209,7 @@ class _MeshVertex {
   const _MeshVertex({
     required this.position,
     required this.normal,
+    required this.texture,
     required this.influences,
     required this.finger,
     required this.nail,
@@ -141,6 +217,7 @@ class _MeshVertex {
 
   final _Point3 position;
   final _Point3 normal;
+  final Offset texture;
   final List<_Influence> influences;
   final int? finger;
   final double nail;
@@ -193,6 +270,7 @@ class _GlbAsset {
     };
     final components = switch (description['type']) {
       'SCALAR' => 1,
+      'VEC2' => 2,
       'VEC3' => 3,
       'VEC4' => 4,
       _ => throw const FormatException('Unsupported hand mesh attribute'),
